@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const html=file('index.html');
+const csv=runInNewContext(html.slice(html.indexOf('function tradingDate'),html.indexOf('function sampleData'))+';parseCSV');
+test('date order',()=>assert.equal(csv('A,7/1/2026,1,1,1,1').A[0].date,'2026-01-07'));
+test('bad dates and prices',()=>assert.equal(csv('A,2025-02-29,1,1,1,1\nA,2026-01-01,1,1,1,9xyz').__bad,2));
+test('duplicate dates',()=>assert.equal(csv('A,2026-01-01,1,1,1,1\nA,01-01-2026,1,1,1,1').A.length,1));
+test('sample loads',()=>assert.equal(csv(file('example.csv')).DEMO.length,28));
+test('reordered headers',()=>assert.equal(csv('date,symbol,close\n2024-02-29,B,52').B[0].close,52));

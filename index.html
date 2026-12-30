@@ -142,7 +142,7 @@ code{background:var(--bg2);padding:2px 6px;border-radius:6px;font-size:12px}
   </div>
 
   <div class="inputcard" id="csvbox">
-    <p class="small" style="margin-bottom:10px">Historical CSV upload karein ya paste karein - har row: <code>symbol,date,open,high,low,close,volume</code> (header ho ya na ho, volume optional). NSE ki site ya broker (Groww etc.) se export ki file chal jayegi. File mein jitne stocks honge, sab scan honge.</p>
+    <p class="small" style="margin-bottom:10px">Historical CSV upload karein ya paste karein - har row: <code>symbol,date,open,high,low,close,volume</code> (header ho ya na ho, volume optional). Date YYYY-MM-DD ya DD-MM-YYYY mein rakhein. Ek symbol ke liye har din ki ek hi row rakhein.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button class="btn" id="pickfile">CSV file choose karein</button>
       <input type="file" id="file" accept=".csv,.txt">
@@ -212,7 +212,7 @@ let DATA=null, fSignal="", fQ="", fSort="score";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const inr=n=>"\u20B9"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
-const fmtDate=iso=>{const d=new Date(iso+"T00:00:00+05:30");return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
+const fmtDate=iso=>{const d=new Date(iso+"T00:00:00+05:30");return d.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"})};
 const dLbl=s=>s.date?("EOD "+fmtDate(s.date)):("approx order");
 const hiLoLbl=s=>s.days>=252?["52w high","52w low"]:["High ("+s.days+" din)","Low ("+s.days+" din)"];
 const r2=x=>x==null||!isFinite(x)?null:Math.round(x*100)/100;
@@ -279,6 +279,14 @@ function computeStock(sym,rows){
     sma20s:smaSeries(closes,20).slice(-120).map(r2), sma50s:smaSeries(closes,50).slice(-120).map(r2)};
 }
 
+function tradingDate(value){
+  const s=value.trim();
+  const m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  const iso=m ? m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0") : s;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return "";
+  const date=new Date(iso+"T00:00:00Z");
+  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso?iso:"";
+}
 function parseCSV(text){
   const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   if(!lines.length)return{};
@@ -296,14 +304,18 @@ function parseCSV(text){
   const iL=header?idx("low"):4;
   const iC=header?idx("close","last","ltp"):5;
   const iV=header?idx("volume","qty","traded"):6;
+  const seen=new Set();
   let bad=0;
   for(const line of lines){
     const p=line.split(/[,\t]/).map(x=>x.trim());
     const get=i=>i>=0&&i<p.length?p[i]:"";
     const sym=get(iS).toUpperCase().replace(/[^A-Z0-9&-]/g,"").slice(0,20);
-    const date=get(iD).slice(0,10);
-    const close=parseFloat(get(iC));
+    const date=tradingDate(get(iD));
+    const close=Number(get(iC));
     if(!sym||!date||!isFinite(close)||close<=0){bad++;continue;}
+    const key=sym+"|"+date;
+    if(seen.has(key)){bad++;continue;}
+    seen.add(key);
     (map[sym]=map[sym]||[]).push({date,open:parseFloat(get(iO))||close,high:parseFloat(get(iH))||close,low:parseFloat(get(iL))||close,close,volume:parseFloat(get(iV))||0});
   }
   map.__bad=bad;
@@ -363,7 +375,17 @@ function setMode(csv){
 function runMap(map,label){
   const stocks=[],errors=[];
   for(const k of Object.keys(map)){if(k==="__bad")continue;const s=computeStock(k,map[k]);s.error?errors.push(s):stocks.push(s);}
-  if(!stocks.length){$("grid").innerHTML='<p class="empty">Koi valid stock row nahi mili. Format check karein: symbol,date,open,high,low,close,volume</p>';return;}
+  if(!stocks.length){
+    DATA=null;
+    $("stats").style.display=$("ctrl").style.display="none";
+    $("datepill").textContent="Data check karein";
+    $("grid").innerHTML='<p class="empty"></p>';
+    $("grid").firstChild.textContent=errors.length?errors.map(e=>e.sym+": "+e.error).join("; "):
+      "Koi valid row nahi mili. Symbol, date aur close check karein.";
+    return;
+  }
+  fQ=""; fSignal=""; $("q").value="";
+  document.querySelectorAll("#chips .chip").forEach(b=>b.setAttribute("aria-pressed",String(!b.dataset.s)));
   const asOf=stocks.map(s=>s.date||"").sort().slice(-1)[0];
   DATA={as_of:asOf,stocks,label:label||"Aapki CSV",bad:map.__bad||0,errors};
   $("datepill").textContent=asOf?((label?"Sample (demo) data":"Data: ")+fmtDate(asOf)):(label||"Prices - dates approximate");
@@ -375,7 +397,7 @@ function runMap(map,label){
     '<div class="stat hold"><div class="n display">'+c.HOLD+'</div><div class="l">Hold</div></div>'+
     '<div class="stat sell"><div class="n display">'+c.SELL+'</div><div class="l">Sell signals</div></div>';
   if(DATA.bad||errors.length){
-    $("stats").innerHTML+='<p class="small" style="grid-column:1/-1;margin-top:4px">'+(DATA.bad?DATA.bad+" rows skip hui (format galat). ":"")+(errors.length?errors.map(e=>esc(e.sym)+": "+esc(e.error)).join("; "):"")+'</p>';
+    $("stats").innerHTML+='<p class="small" style="grid-column:1/-1;margin-top:4px">'+(DATA.bad?DATA.bad+" rows skip hui (format ya duplicate date). ":"")+(errors.length?errors.map(e=>esc(e.sym)+": "+esc(e.error)).join("; "):"")+'</p>';
   }
   render();
   if(stocks.length===1)openModal(0);
@@ -392,6 +414,7 @@ function filtered(){
 }
 
 function render(){
+  if(!DATA)return;
   const a=filtered();
   if(!a.length){$("grid").innerHTML='<p class="empty">Koi stock nahi mila. Filter badal kar dekhein.</p>';return;}
   $("grid").innerHTML=a.map((s,i)=>
