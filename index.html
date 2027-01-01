@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stock Sense AI - NSE Stock Scanner</title>
 <meta name="description" content="Free client-side NSE stock scanner: CSV upload ya price paste karein, real technical indicators, buy/sell/hold signals aur outlook payein. Data aapke browser se bahar nahi jata.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0e1130; --bg2:#151a3f; --card:#1a2050; --card2:#212a66;
@@ -107,6 +104,8 @@ canvas.big{width:100%;height:190px;display:block;margin:12px 0 4px}
 footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--mut);font-size:12px}
 footer a{color:#cfc2ff}
 @media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}.indgrid{grid-template-columns:repeat(2,1fr)}.outgrid{grid-template-columns:1fr}h1{font-size:28px}}
+#fallback{display:block;background:#101630;color:white;border:1px solid #545d91;padding:10px 12px;border-radius:9px;margin:7px 0 16px;font-size:16px;max-width:100%}a.btn{text-decoration:none}.btn{cursor:pointer}.small{line-height:1.55}body{overflow-wrap:anywhere}.small[role=status]{color:#aad9ff;margin:10px 0}.display{font-family:system-ui,sans-serif;letter-spacing:-.03em}#stats{scroll-margin-top:10px}#grid>.btn{grid-column:1/-1}
+@media(max-width:480px){.modebar{display:grid;grid-template-columns:1fr 1fr}.modebar .chip{white-space:normal;padding:9px 5px;font-size:13px}.searchrow{flex-wrap:wrap}#q,select{min-width:0;max-width:100%}.modal{max-width:100vw}}#download{margin-top:12px}.chips{max-width:100%}.card .nm{min-height:0;font-size:18px}#report{overflow-wrap:anywhere}
 </style><style>
 .inputcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
 textarea{width:100%;min-height:120px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px;font-family:ui-monospace,monospace;font-size:13px;outline:none;resize:vertical}
@@ -119,6 +118,8 @@ textarea:focus{border-color:var(--violet)}
 input[type=file]{display:none}
 #sname{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:11px 14px;font-family:inherit;font-size:15px;outline:none;margin-bottom:8px}
 code{background:var(--bg2);padding:2px 6px;border-radius:6px;font-size:12px}
+#fallback{display:block;background:#101630;color:white;border:1px solid #545d91;padding:10px 12px;border-radius:9px;margin:7px 0 16px;font-size:16px;max-width:100%}a.btn{text-decoration:none}.btn{cursor:pointer}.small{line-height:1.55}body{overflow-wrap:anywhere}.small[role=status]{color:#aad9ff;margin:10px 0}.display{font-family:system-ui,sans-serif;letter-spacing:-.03em}#stats{scroll-margin-top:10px}#grid>.btn{grid-column:1/-1}
+@media(max-width:480px){.modebar{display:grid;grid-template-columns:1fr 1fr}.modebar .chip{white-space:normal;padding:9px 5px;font-size:13px}.searchrow{flex-wrap:wrap}#q,select{min-width:0;max-width:100%}.modal{max-width:100vw}}#download{margin-top:12px}.chips{max-width:100%}.card .nm{min-height:0;font-size:18px}#report{overflow-wrap:anywhere}
 </style>
 <div class="wrap">
   <header class="top">
@@ -126,12 +127,12 @@ code{background:var(--bg2);padding:2px 6px;border-radius:6px;font-size:12px}
       <div class="logo">SS</div>
       <div>
         <h1 class="display">Stock Sense <span class="grad">AI</span></h1>
-        <div class="tag">NSE scanner - aapka data, aapke browser mein analysis. Kuch bhi upload ya store nahi hota.</div>
+        <div class="tag">Historical NSE scanner · CSV ya closing prices se analysis. Live market feed nahi hai.</div>
       </div>
     </div>
     <div class="databar" id="databar">
       <span class="pill vio">100% client-side</span>
-      <span class="pill">No data leaves your phone</span>
+      <span class="pill">Offline analysis</span>
       <span class="pill hot" id="datepill">Apna data dijiye</span>
     </div>
   </header>
@@ -142,21 +143,23 @@ code{background:var(--bg2);padding:2px 6px;border-radius:6px;font-size:12px}
   </div>
 
   <div class="inputcard" id="csvbox">
-    <p class="small" style="margin-bottom:10px">Historical CSV upload karein ya paste karein - har row: <code>symbol,date,open,high,low,close,volume</code> (header ho ya na ho, volume optional). Date YYYY-MM-DD ya DD-MM-YYYY mein rakhein. Ek symbol ke liye har din ki ek hi row rakhein.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <button class="btn" id="pickfile">CSV file choose karein</button>
-      <input type="file" id="file" accept=".csv,.txt">
-      <button class="btn ghost" id="sample">Sample demo data</button>
+    <p class="small">CSV history · Har stock ke liye kam se kam 20 alag trading dates chahiye. Ek din ki bhavcopy kaafi nahi hai. Multiple daily EQ files ek saath select kar sakte hain.</p>
+    <label class="small" for="fallback">Symbol column nahi hai? Yahan stock ka naam dein.</label>
+    <input id="fallback" placeholder="Example: INFY" maxlength="40">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn" id="pickfile">Select CSV files</button>
+      <input type="file" id="file" multiple accept=".csv,.txt">
+      <button class="btn ghost" id="sample">Try demo</button><a class="btn ghost" href="example.csv" download>CSV template</a>
     </div>
-    <textarea id="csvtext" placeholder="Ya yahan CSV paste karein, e.g.&#10;RELIANCE,2026-10-28,1155,1175,1150,1167,20939623&#10;RELIANCE,2026-10-29,1167,1182,1159,1167.4,20939623"></textarea>
+    <p class="small" id="report" role="status">Format: Symbol, Date, Close · Optional: Open, High, Low, Volume</p><textarea id="csvtext" aria-label="Historical CSV" placeholder="Ya yahan CSV paste karein, e.g.&#10;RELIANCE,2026-10-28,1155,1175,1150,1167,20939623&#10;RELIANCE,2026-10-29,1167,1182,1159,1167.4,20939623"></textarea>
     <div style="margin-top:10px"><button class="btn" id="runcsv">Scan karein</button></div>
-    <p class="small" style="margin-top:10px">Tip: kam se kam 60 din (best: 200+ din) ki history per stock dijiye - indicators utne hi accurate honge.</p>
+    <p class="small" style="margin-top:10px">MACD ke liye 34 sessions aur SMA 200 ke liye 200 sessions chahiye. Data split-adjusted hai ya nahi, source se check karein.</p>
   </div>
 
   <div class="inputcard" id="singlebox" style="display:none">
-    <p class="small" style="margin-bottom:10px">Ek stock ke daily closing prices paste karein (oldest se newest, comma/space/newline separated). RSI, MACD, SMA/EMA, 52-week position, signal aur outlook turant milenge.</p>
-    <input id="sname" type="text" placeholder="Stock ka naam (optional)">
-    <textarea id="prices" placeholder="e.g. 102, 104, 103, 106, 108, 107, 110 ..."></textarea>
+    <p class="small" style="margin-bottom:10px">Thousands separators hata dein. Ek stock ke daily closing prices paste karein (oldest se newest, comma/space/newline separated). RSI, MACD, SMA/EMA, up to 252-session position, signal aur outlook turant milenge.</p>
+    <input aria-label="Stock symbol" id="sname" type="text" placeholder="Stock ka naam (optional)">
+    <textarea id="prices" aria-label="Closing prices" placeholder="e.g. 102, 104, 103, 106, 108, 107, 110 ..."></textarea>
     <div style="margin-top:10px"><button class="btn" id="runsingle">Analyze karein</button></div>
   </div>
 
@@ -173,7 +176,7 @@ code{background:var(--bg2);padding:2px 6px;border-radius:6px;font-size:12px}
         <option value="name">Name A-Z</option>
       </select>
     </div>
-    <div class="chips" id="chips">
+    <button class="btn ghost" id="download">Export results CSV</button><div class="chips" id="chips">
       <button class="chip" data-s="" aria-pressed="true">All</button>
       <button class="chip" data-s="BUY" aria-pressed="false">Buy signals</button>
       <button class="chip" data-s="HOLD" aria-pressed="false">Hold</button>
@@ -187,11 +190,11 @@ code{background:var(--bg2);padding:2px 6px;border-radius:6px;font-size:12px}
     <h2 class="display">Signals kaise kaam karte hain</h2>
     <details open>
       <summary>Buy / Hold / Sell signal</summary>
-      <p>Har stock par 9 transparent checks: price vs 20/50/200-day averages, 50 vs 200-day trend, MACD momentum aur uski direction, RSI zone, 52-week range position, unusual volume. Bullish check +1, bearish -1. Score 4 ya zyada = BUY, -4 ya kam = SELL, beech mein = HOLD. Har stock ke andar exact wajah list hoti hai.</p>
+      <p>Har stock par available history ke hisaab se 9 tak checks: price vs 20/50/200-day averages, 50 vs 200-day trend, MACD momentum aur uski direction, RSI zone, up to 252-session range position, unusual volume. Bullish check +1, bearish -1. Score 4 ya zyada = BUY, -4 ya kam = SELL, beech mein = HOLD. Har stock ke andar exact wajah list hoti hai.</p>
     </details>
     <details>
       <summary>Short-term aur long-term outlook</summary>
-      <p>Short-term (2-6 hafte): 20-day EMA, MACD momentum aur RSI zone se. Long-term (6-12 mahine): 200-day average, uski slope aur 52-week position se. Ye rule-based technical view hai, prediction ya guarantee nahi.</p>
+      <p>Short-term (2-6 hafte): 20-day EMA, MACD momentum aur RSI zone se. Long-term (6-12 mahine): 200-day average, uski slope aur up to 252-session position se. Ye rule-based technical view hai, prediction ya guarantee nahi.</p>
     </details>
     <details>
       <summary>Data kahan se laayein</summary>
@@ -214,114 +217,121 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const inr=n=>"\u20B9"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
 const fmtDate=iso=>{const d=new Date(iso+"T00:00:00+05:30");return d.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"})};
 const dLbl=s=>s.date?("EOD "+fmtDate(s.date)):("approx order");
-const hiLoLbl=s=>s.days>=252?["52w high","52w low"]:["High ("+s.days+" din)","Low ("+s.days+" din)"];
+const hiLoLbl=s=>s.days>=252?["252-session high","252-session low"]:["High ("+s.days+" din)","Low ("+s.days+" din)"];
 const r2=x=>x==null||!isFinite(x)?null:Math.round(x*100)/100;
 
-function emaArr(vals,n){const k=2/(n+1);const out=[];let e=null;vals.forEach((v,i)=>{e=e==null?v:v*k+e*(1-k);out.push(e);});return out;}
-function rsiArr(closes,n){const out=new Array(closes.length).fill(null);let g=0,l=0;for(let i=1;i<closes.length;i++){const d=closes[i]-closes[i-1];const up=Math.max(d,0),dn=Math.max(-d,0);if(i<=n){g+=up;l+=dn;if(i===n){g/=n;l/=n;out[i]=l===0?100:100-100/(1+g/l);}}else{g=(g*(n-1)+up)/n;l=(l*(n-1)+dn)/n;out[i]=l===0?100:100-100/(1+g/l);}}return out;}
+function emaArr(vals,n){
+ const out=new Array(vals.length).fill(null);
+ if(vals.length<n)return out;
+ const k=2/(n+1);out[n-1]=sma(vals.slice(0,n),n);
+ for(let i=n;i<vals.length;i++)out[i]=vals[i]*k+out[i-1]*(1-k);
+ return out
+}
+function rsiArr(closes,n){const out=new Array(closes.length).fill(null);let g=0,l=0;for(let i=1;i<closes.length;i++){const d=closes[i]-closes[i-1];const up=Math.max(d,0),dn=Math.max(-d,0);if(i<=n){g+=up;l+=dn;if(i===n){g/=n;l/=n;out[i]=l===0?(g===0?50:100):100-100/(1+g/l);}}else{g=(g*(n-1)+up)/n;l=(l*(n-1)+dn)/n;out[i]=l===0?(g===0?50:100):100-100/(1+g/l);}}return out;}
 function sma(vals,n){if(vals.length<n)return null;let s=0;for(let i=vals.length-n;i<vals.length;i++)s+=vals[i];return s/n;}
 function smaSeries(vals,n){const out=new Array(vals.length).fill(null);let s=0;for(let i=0;i<vals.length;i++){s+=vals[i];if(i>=n)s-=vals[i-n];if(i>=n-1)out[i]=s/n;}return out;}
 
 function computeStock(sym,rows){
   if(rows.every(r=>r.date))rows=rows.slice().sort((a,b)=>a.date<b.date?-1:1);
-  const closes=rows.map(r=>r.close), highs=rows.map(r=>r.high??r.close), lows=rows.map(r=>r.low??r.close), vols=rows.map(r=>r.volume??0);
+  const closes=rows.map(r=>r.close), highs=rows.map(r=>r.high??r.close), lows=rows.map(r=>r.low??r.close), vols=rows.map(r=>r.volume??null);
   const n=closes.length;
   if(n<20) return {sym, error:"Sirf "+n+" din ka data - kam se kam 20 din chahiye"};
   const close=closes[n-1], prev=closes[n-2]??closes[n-1];
   const chg=prev?(close-prev)/prev*100:0;
   const sma20=sma(closes,20), sma50=sma(closes,50), sma200=sma(closes,200);
-  const sma200prev=n>=221?sma(closes.slice(0,n-20),200):null;
+  const sma200prev=n>=220?sma(closes.slice(0,n-20),200):null;
   const e20=emaArr(closes,20)[n-1];
   const rsi=rsiArr(closes,14)[n-1];
-  const macdLine=emaArr(closes,12).map((v,i)=>v-emaArr(closes,26)[i]);
+  const diff=(x,y)=>x==null||y==null||Math.abs(x-y)<=1e-10*Math.max(1,Math.abs(x),Math.abs(y))?0:Math.sign(x-y);
+  const slow=emaArr(closes,26), fast=emaArr(closes,12);
+  const macdLine=slow.slice(25).map((v,i)=>fast[i+25]-v);
   const macdSig=emaArr(macdLine,9);
-  const hist=macdLine.map((v,i)=>v-macdSig[i]);
-  const hNow=hist[n-1], h5=hist[Math.max(0,n-6)];
+  const hist=macdLine.map((v,i)=>macdSig[i]===null?null:v-macdSig[i]);
+  const hNow=hist.at(-1)??null,h5=hist.at(-6)??null;
   const win=Math.min(n,252);
-  const hi52=Math.max(...highs.slice(-win)), lo52=Math.min(...lows.slice(-win));
+  const hi52=Math.max(...highs.slice(-win)),lo52=Math.min(...lows.slice(-win));
   const pos52=hi52>lo52?(close-lo52)/(hi52-lo52)*100:50;
-  const vol=vols[n-1]||0, vol20=sma(vols.slice(-20),Math.min(20,n));
-  const volRatio=vol20?vol/vol20:null;
-
+  const vol=vols.at(-1),prior=vols.slice(-21,-1);
+  const vol20=prior.length===20&&prior.every(Number.isFinite)?sma(prior,20):null;
+  const volRatio=vol20>0&&vol!=null?vol/vol20:null;
   const bulls=[],bears=[];
-  const chk=(c,b,s)=>(c?bulls:bears).push(c?b:s);
-  chk(close>sma20,"Price above 20-day average","Price below 20-day average");
-  if(sma50)chk(close>sma50,"Price above 50-day average","Price below 50-day average");
-  if(sma200){chk(close>sma200,"Price above 200-day average","Price below 200-day average");
-    chk(sma50>sma200,"50-day average above 200-day (uptrend)","50-day average below 200-day (downtrend)");}
-  chk(hNow>0,"MACD momentum positive","MACD momentum negative");
-  chk(hNow>h5,"Momentum improving vs last week","Momentum weakening vs last week");
-  if(rsi>=50&&rsi<=70)bulls.push("RSI in healthy 50-70 zone");
-  else if(rsi>75)bears.push("RSI overbought ("+rsi.toFixed(0)+")");
-  else if(rsi<35)bears.push("RSI weak ("+rsi.toFixed(0)+")");
-  else bulls.push("RSI neutral-stable");
-  const winLbl=n>=252?"52-week":n+"-day";
-  if(pos52>=90)bulls.push("Near "+winLbl+" high");
-  if(pos52<=15)bears.push("Near "+winLbl+" low");
-  if(volRatio&&volRatio>1.5&&chg>0)bulls.push("Unusual buying volume");
-  if(volRatio&&volRatio>1.5&&chg<0)bears.push("Unusual selling volume");
+  function mark(v,up,down){if(v>0)bulls.push(up);if(v<0)bears.push(down)}
+  for(const [avg,length] of [[sma20,20],[sma50,50],[sma200,200]])mark(diff(close,avg),'Price above '+length+'-day average','Price below '+length+'-day average');
+  mark(diff(sma50,sma200),'50-day average above 200-day','50-day average below 200-day');
+  mark(diff(hNow,0),'MACD momentum positive','MACD momentum negative');
+  mark(diff(hNow,h5),'Momentum improving vs five sessions ago','Momentum weakening vs five sessions ago');
+  if(rsi>50&&rsi<=70)bulls.push('RSI above 50 through 70');
+  if(rsi>75)bears.push('RSI above 75');
+  if(rsi<35)bears.push('RSI below 35');
+  if(pos52>=90)bulls.push('Near '+win+'-session high');
+  if(pos52<=15)bears.push('Near '+win+'-session low');
+  if(volRatio>1.5)mark(diff(close,prev),'High volume on an up day','High volume on a down day');
   const score=bulls.length-bears.length;
-  const signal=score>=4?"BUY":(score<=-4?"SELL":"HOLD");
-
-  let stp=0; stp+=close>e20?1:-1; stp+=hNow>0?1:-1; stp+=hNow>h5?1:-1; stp+=(rsi>=45&&rsi<=72)?1:(rsi>78||rsi<32?-1:0);
-  const st=stp>=2?"Bullish":(stp<=-2?"Bearish":"Neutral");
-  let ltp=0,ltNote="";
-  if(sma200){ltp+=close>sma200?1:-1; ltp+=sma50>sma200?1:-1; if(sma200prev)ltp+=sma200>sma200prev?1:-1;}
-  else ltNote=" (limited history)";
-  ltp+=pos52>=55?1:(pos52<=25?-1:0);
-  const lt=(sma200?(ltp>=2?"Positive":(ltp<=-2?"Negative":"Mixed")):(pos52>=60?"Mixed":"Mixed"))+ltNote;
-
+  const signal=score>=4?'BUY':score<=-4?'SELL':'HOLD';
+  const stp=diff(close,e20)+diff(hNow,0)+diff(hNow,h5)+(rsi>50&&rsi<=72?1:rsi>78||rsi<32?-1:0);
+  const st=stp>=2?'Bullish':stp<=-2?'Bearish':'Neutral';
+  const ltp=diff(close,sma200)+diff(sma50,sma200)+diff(sma200,sma200prev)+(pos52>=55?1:pos52<=25?-1:0);
+  const lt=!sma200?'Limited history':ltp>=2?'Positive':ltp<=-2?'Negative':'Mixed';
   return {sym, close:r2(close), date:rows[n-1].date||null, chg:Math.round(chg*100)/100, volume:vol,
     sma20:r2(sma20), sma50:r2(sma50), sma200:r2(sma200), rsi:Math.round(rsi*10)/10,
-    macd_hist:Math.round(hNow*1000)/1000, hi52:r2(hi52), lo52:r2(lo52), pos52:Math.round(pos52*10)/10,
-    vol_ratio:volRatio?r2(volRatio):null, signal, score, bulls, bears, st, lt, days:n,
+    ema20:r2(e20),macd_hist:hNow==null?null:Math.round(hNow*1000)/1000, hi52:r2(hi52), lo52:r2(lo52), pos52:Math.round(pos52*10)/10,
+    vol_ratio:r2(volRatio), signal, score, bulls, bears, st, lt, days:n,
     spark:closes.slice(-120).map(x=>r2(x)),
     sma20s:smaSeries(closes,20).slice(-120).map(r2), sma50s:smaSeries(closes,50).slice(-120).map(r2)};
 }
 
 function tradingDate(value){
-  const s=value.trim();
-  const m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-  const iso=m ? m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0") : s;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return "";
-  const date=new Date(iso+"T00:00:00Z");
-  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso?iso:"";
+ let s=value.trim().replace(/^(\d{4}-\d\d-\d\d)[T ]\d\d:\d\d(?::\d\d)?Z?$/,'$1');
+ s=s.replace(/^(\d{1,2})[- /]([A-Za-z]{3})[- /](\d{4})$/,(_,d,m,y)=>d+'-'+('jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(m.toLowerCase())+1)+'-'+y);
+ const match=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+ if(match)s=match[3]+'-'+match[2].padStart(2,'0')+'-'+match[1].padStart(2,'0');
+ if(!/^\d{4}-\d\d-\d\d$/.test(s))return '';
+ const date=new Date(s+'T00:00:00Z');
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===s?s:'';
 }
-function parseCSV(text){
-  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-  if(!lines.length)return{};
-  const map={};
-  let header=null;
-  const first=lines[0].toLowerCase();
-  if(/symbol|ticker|date/.test(first)&&isNaN(parseFloat(first.split(/[,\t]/)[2]))){
-    header=lines.shift().split(/[,\t]/).map(h=>h.trim().toLowerCase());
-  }
-  const idx=(...names)=>{if(!header)return -1;return header.findIndex(h=>names.some(n=>h.includes(n)));};
-  const iS=header?idx("symbol","ticker","scrip","name"):0;
-  const iD=header?idx("date","time"):1;
-  const iO=header?idx("open"):2;
-  const iH=header?idx("high"):3;
-  const iL=header?idx("low"):4;
-  const iC=header?idx("close","last","ltp"):5;
-  const iV=header?idx("volume","qty","traded"):6;
-  const seen=new Set();
-  let bad=0;
-  for(const line of lines){
-    const p=line.split(/[,\t]/).map(x=>x.trim());
-    const get=i=>i>=0&&i<p.length?p[i]:"";
-    const sym=get(iS).toUpperCase().replace(/[^A-Z0-9&-]/g,"").slice(0,20);
-    const date=tradingDate(get(iD));
-    const close=Number(get(iC));
-    if(!sym||!date||!isFinite(close)||close<=0){bad++;continue;}
-    const key=sym+"|"+date;
-    if(seen.has(key)){bad++;continue;}
-    seen.add(key);
-    (map[sym]=map[sym]||[]).push({date,open:parseFloat(get(iO))||close,high:parseFloat(get(iH))||close,low:parseFloat(get(iL))||close,close,volume:parseFloat(get(iV))||0});
-  }
-  map.__bad=bad;
-  return map;
+function splitRow(line,sep){
+ let out=[],v='',q=false;
+ for(let i=0;i<line.length;i++){
+  let ch=line[i];
+  if(ch==='"'){if(q&&line[i+1]==='"'){v+='"';i++}else q=!q}
+  else if(ch===sep&&!q){out.push(v.trim());v=''}else v+=ch;
+ }
+ return q?[]:[...out,v.trim()];
 }
-
+function amount(raw){
+ const s=raw.replace(/^₹\s*/,'');
+ if(!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?$/.test(s))return NaN;
+ const n=Number(s.replaceAll(',',''));return Number.isFinite(n)?n:NaN;
+}
+function parseCSV(text,defaultSymbol=''){
+ const map=Object.create(null),seen=new Set();
+ let sep=',',cols=[0,1,2,3,4,5,6,-1],width=0,bad=0;
+ const aliases=[['symbol','ticker','tckrsymb','scrip','tradingsymbol','name'],['date','traddt','date1','tradedate','timestamp','datetime','time'],['open','openprice','opnpric'],['high','highprice','hghpric'],['low','lowprice','lwpric'],['close','closeprice','clspric','closingprice','closing','ltp','last','lastprice'],['volume','ttltrdqnty','ttltradgvol','tottrdqty','totaltradedquantity','shares','qty','noofshares'],['series','sctysrs']];
+ for(const line of text.split(/\r?\n/)){
+  if(!line.trim())continue;
+  const maybe=line.includes('\t')?'\t':line.includes(';')?';':',';
+  const fields=splitRow(line,maybe);
+  if(!fields.length){bad++;continue}
+  if(/date|traddt|symbol|timestamp|ticker|tckrsymb/i.test(line)){
+   const h=fields.map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,''));
+   const idx=aliases.map(keys=>keys.map(k=>h.indexOf(k)).find(i=>i>=0)??-1);
+   if(idx[1]>=0&&(idx[0]>=0||idx[5]>=0)){cols=idx;width=h.length;sep=maybe;continue}
+  }
+  if((width&&(maybe!==sep||fields.length!==width))||(!width&&![6,7].includes(fields.length))){bad++;continue}
+  const at=i=>fields[cols[i]]??'';
+  const sym=(cols[0]<0?defaultSymbol:at(0)).trim().toUpperCase();
+  const date=tradingDate(at(1)),close=amount(at(5));
+  if(!/^[A-Z0-9][A-Z0-9&.-]{0,39}$/.test(sym)||!date||!(close>0)||(cols[7]>=0&&at(7).toUpperCase()!=='EQ')){bad++;continue}
+  const price=i=>at(i)?amount(at(i)):close;
+  const open=price(2),high=price(3),low=price(4),volume=at(6)?amount(at(6)):null;
+  const key=sym+'|'+date;
+  if(!(open>0&&high>=close&&low>0&&low<=close)||at(3)&&high<open||at(4)&&low>open||volume!==null&&!Number.isSafeInteger(volume)||seen.has(key)){bad++;continue}
+  seen.add(key);
+  (map[sym]??=[]).push({date,open,high,low,close,volume});
+ }
+ map.__bad=bad;
+ return map;
+}
 function sampleData(){
   const map={}; const seeds={DEMOALPHA:[100,0.6,180],DEMOBETA:[250,-0.5,220],DEMOGAMMA:[80,0.1,150]};
   const start=new Date(); start.setDate(start.getDate()-320);
@@ -341,24 +351,49 @@ function sampleData(){
 }
 
 function bootEvents(){
-  $("m-csv").addEventListener("click",()=>setMode(true));
-  $("m-single").addEventListener("click",()=>setMode(false));
+  $("m-csv").addEventListener("click",()=>{clearScan();setMode(true)});
+  $("m-single").addEventListener("click",()=>{clearScan();setMode(false)});
   $("pickfile").addEventListener("click",()=>$("file").click());
-  $("file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("csvtext").value=r.result;};r.readAsText(f);});
+  let ticket=0;
+  const clearScan=()=>{close();DATA=null;$("grid").replaceChildren();$("stats").style.display=$("ctrl").style.display="none";$("datepill").textContent="Ready to scan"};
+  for(const id of ["csvtext","fallback","prices","sname"])$(id).addEventListener("input",()=>{clearScan();if(id==="csvtext")$("report").textContent="Edited · Scan again"});
+  $("file").addEventListener("change",async e=>{
+   const files=Array.from(e.target.files);e.target.value="";
+   if(!files.length)return;
+   let id=++ticket;clearScan();$("csvtext").value="";
+   if(files.reduce((a,f)=>a+f.size,0)>25000000){$("report").textContent="Batch too large. Use files totaling under 25 MB.";return}
+   $("report").textContent="Reading files…";$("runcsv").disabled=true;$("csvtext").readOnly=true;
+   try{
+    const chunks=await Promise.all(files.map(f=>f.text()));
+    if(id!==ticket)return;
+    $("csvtext").value=chunks.join("\n");$("report").textContent=files.length+" file(s) ready. Check symbol, then scan.";
+   }catch{$("report").textContent="File read failed. Try a plain CSV."}
+   finally{if(id===ticket){$("runcsv").disabled=false;$("csvtext").readOnly=false}}
+  });
   $("sample").addEventListener("click",()=>{runMap(sampleData(),"Sample demo data");});
   $("runcsv").addEventListener("click",()=>{
     const t=$("csvtext").value.trim();
     if(!t){alert("Pehle CSV paste karein ya file choose karein.");return;}
-    runMap(parseCSV(t));
+    const parsed=parseCSV(t,$("fallback").value);
+    $("report").textContent=Object.keys(parsed).length-1+" symbols · "+parsed.__bad+" skipped rows (invalid, duplicate or non-EQ)";
+    runMap(parsed);
   });
   $("runsingle").addEventListener("click",()=>{
-    const nums=$("prices").value.split(/[\s,]+/).map(Number).filter(x=>isFinite(x)&&x>0);
+    const nums=$("prices").value.trim().split(/[\s,]+/).map(amount);
+    if(nums.some(x=>!(x>0))){runMap({__bad:1});$("grid").textContent="Sirf positive prices dein. Thousands separator mat lagayein.";return}
     if(nums.length<20){alert("Kam se kam 20 closing prices chahiye (zyada ho toh behtar).");return;}
-    const rows=nums.map(c=>({date:null,open:c,high:c,low:c,close:c,volume:0}));
+    const rows=nums.map(c=>({date:null,open:c,high:c,low:c,close:c,volume:null}));
     const name=($("sname").value.trim()||"MY STOCK").toUpperCase().slice(0,24);
-    const map={};map[name]=rows;map.__bad=0;
+    const map=Object.create(null);map[name]=rows;map.__bad=0;
     runMap(map);
   });
+  $("download").onclick=()=>{
+    if(!DATA)return;
+    const rows=filtered(), keys=["sym","date","days","close","chg","rsi","macd_hist","ema20","sma20","sma50","sma200","vol_ratio","score","signal"];
+    const lines=rows.map(s=>keys.map(k=>{let v=s[k]??"";if(k==="sym")v=String(v).replace(/[^A-Z0-9&.-]/g,"").replace(/^-+/,"");return v}).join(","));
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([[keys.join(","),...lines].join("\r\n")],{type:"text/csv"}));
+    a.download=(DATA.label==="Sample demo data"?"demo-":"")+"stock-sense.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  };
   $("q").addEventListener("input",e=>{fQ=e.target.value.toLowerCase();render();});
   $("sort").addEventListener("change",e=>{fSort=e.target.value;render();});
   $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;fSignal=b.dataset.s;document.querySelectorAll("#chips .chip").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render();});
@@ -373,18 +408,18 @@ function setMode(csv){
 }
 
 function runMap(map,label){
-  const stocks=[],errors=[];
+  close();const stocks=[],errors=[];
   for(const k of Object.keys(map)){if(k==="__bad")continue;const s=computeStock(k,map[k]);s.error?errors.push(s):stocks.push(s);}
   if(!stocks.length){
     DATA=null;
     $("stats").style.display=$("ctrl").style.display="none";
     $("datepill").textContent="Data check karein";
     $("grid").innerHTML='<p class="empty"></p>';
-    $("grid").firstChild.textContent=errors.length?errors.map(e=>e.sym+": "+e.error).join("; "):
-      "Koi valid row nahi mili. Symbol, date aur close check karein.";
+    $("grid").firstChild.textContent=errors.length?errors.length+" symbols with insufficient history. "+errors.slice(0,3).map(e=>e.sym+": "+e.error).join("; "):
+      "Koi valid row nahi mili. Symbol, Date aur Close check karein. Agar symbol column nahi hai, upar naam fill karein.";
     return;
   }
-  fQ=""; fSignal=""; $("q").value="";
+  limit=60;fQ=""; fSignal=""; $("q").value="";
   document.querySelectorAll("#chips .chip").forEach(b=>b.setAttribute("aria-pressed",String(!b.dataset.s)));
   const asOf=stocks.map(s=>s.date||"").sort().slice(-1)[0];
   DATA={as_of:asOf,stocks,label:label||"Aapki CSV",bad:map.__bad||0,errors};
@@ -396,11 +431,13 @@ function runMap(map,label){
     '<div class="stat buy"><div class="n display">'+c.BUY+'</div><div class="l">Buy signals</div></div>'+
     '<div class="stat hold"><div class="n display">'+c.HOLD+'</div><div class="l">Hold</div></div>'+
     '<div class="stat sell"><div class="n display">'+c.SELL+'</div><div class="l">Sell signals</div></div>';
+  const older=stocks.filter(s=>s.date&&s.date!==asOf).length;
+  if(older)$("stats").innerHTML+='<p class="small" style="grid-column:1/-1">'+older+' stocks end before the latest date. Check each card before comparing.</p>';
   if(DATA.bad||errors.length){
-    $("stats").innerHTML+='<p class="small" style="grid-column:1/-1;margin-top:4px">'+(DATA.bad?DATA.bad+" rows skip hui (format ya duplicate date). ":"")+(errors.length?errors.map(e=>esc(e.sym)+": "+esc(e.error)).join("; "):"")+'</p>';
+    $("stats").innerHTML+='<p class="small" style="grid-column:1/-1;margin-top:4px">'+(DATA.bad?DATA.bad+" rows skip hui (format ya duplicate date). ":"")+(errors.length?errors.slice(0,5).map(e=>esc(e.sym)+": "+esc(e.error)).join("; "):"")+'</p>';
   }
   render();
-  if(stocks.length===1)openModal(0);
+  if(stocks.length===1)openModal(0);else $("stats").scrollIntoView({block:"start"});
 }
 
 function filtered(){
@@ -413,11 +450,11 @@ function filtered(){
   return a;
 }
 
-function render(){
+let limit=60;function render(){
   if(!DATA)return;
-  const a=filtered();
+  const a=filtered();$("download").disabled=!a.length;$("download").textContent="Export CSV · "+a.length;
   if(!a.length){$("grid").innerHTML='<p class="empty">Koi stock nahi mila. Filter badal kar dekhein.</p>';return;}
-  $("grid").innerHTML=a.map((s,i)=>
+  $("grid").innerHTML=a.slice(0,limit).map((s,i)=>
     '<div class="card" data-i="'+DATA.stocks.indexOf(s)+'" role="button" tabindex="0">'+
       '<div class="nm">'+esc(s.sym)+'</div><div class="sy">'+s.days+(s.date?' din ka data · EOD '+fmtDate(s.date):' prices · dates approximate')+'</div>'+
       '<div class="pricerow"><span class="px">'+inr(s.close)+'</span>'+
@@ -426,6 +463,7 @@ function render(){
       '<span class="badge '+s.signal+'">'+s.signal+'</span></div>'+
       '<canvas class="spark" data-si="'+i+'"></canvas>'+
     '</div>').join("");
+  if(a.length>limit){let more=document.createElement("button");more.className="btn";more.textContent="Show more · "+(a.length-limit)+" left";more.onclick=()=>{limit+=60;render()};$("grid").append(more)}
   document.querySelectorAll(".card").forEach(el=>{
     const open=()=>openModal(+el.dataset.i);
     el.addEventListener("click",open);
@@ -444,7 +482,8 @@ function drawLine(cv,closes,sma20,sma50,color,lw){
   cv.width=w*dpr;cv.height=h*dpr;
   const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
   ctx.clearRect(0,0,w,h);
-  const lo=Math.min(...closes),hi=Math.max(...closes),rng=(hi-lo)||1;
+  const points=[...closes,...(sma20||[]),...(sma50||[])].filter(Number.isFinite);
+  let lo=Math.min(...points),hi=Math.max(...points);if(hi===lo){hi+=1;lo-=1}const rng=hi-lo;
   const px=i=>3+i/(closes.length-1)*(w-6);
   const py=v=>h-4-((v-lo)/rng)*(h-8);
   function line(vals,col,width,dash){
@@ -467,12 +506,14 @@ function openModal(i){
     '<button class="x" onclick="document.getElementById(\'overlay\').classList.remove(\'open\')" aria-label="Close">✕</button></div>'+
     '<div class="mpx"><span class="px">'+inr(s.close)+'</span><span class="chg '+(s.chg>=0?"up":"dn")+'">'+(s.chg>=0?"+":"")+s.chg.toFixed(2)+'%</span>'+
     '<span class="badge '+s.signal+'">'+s.signal+' (score '+(s.score>=0?"+":"")+s.score+')</span></div>'+
+    '<p class="small">'+(DATA.label==="Sample demo data"?"Synthetic demo · ":"")+s.bulls.length+" positive · "+s.bears.length+" negative · Equal or missing values do not vote.</p>"+
     '<canvas class="big" id="bigchart"></canvas>'+
     '<div class="legend"><span><i style="background:#cfc2ff"></i>Close</span><span><i style="background:var(--violet)"></i>20-day avg</span><span><i style="background:var(--amber)"></i>50-day avg</span></div>'+
     '<div class="sec"><h3>Technical indicators</h3><div class="indgrid">'+
       '<div class="ind"><div class="k">RSI (14)</div><div class="v">'+s.rsi+'</div></div>'+
-      '<div class="ind"><div class="k">MACD hist</div><div class="v">'+s.macd_hist+'</div></div>'+
-      '<div class="ind"><div class="k">Volume vs 20d</div><div class="v">'+(s.vol_ratio!=null?s.vol_ratio+"x":"-")+'</div></div>'+
+      '<div class="ind"><div class="k">MACD hist</div><div class="v">'+(s.macd_hist??'Need 34 sessions')+'</div></div>'+
+      '<div class="ind"><div class="k">Vol / prior 20d</div><div class="v">'+(s.vol_ratio!=null?s.vol_ratio+"x":"-")+'</div></div>'+
+      '<div class="ind"><div class="k">EMA 20</div><div class="v">'+inr(s.ema20)+'</div></div>'+
       '<div class="ind"><div class="k">SMA 20</div><div class="v">'+(s.sma20!=null?inr(s.sma20):"-")+'</div></div>'+
       '<div class="ind"><div class="k">SMA 50</div><div class="v">'+(s.sma50!=null?inr(s.sma50):"-")+'</div></div>'+
       '<div class="ind"><div class="k">SMA 200</div><div class="v">'+(s.sma200!=null?inr(s.sma200):"-")+'</div></div>'+
@@ -485,6 +526,7 @@ function openModal(i){
       '<div class="out"><div class="t">Long-term (6-12 months)</div><div class="v '+outClass(s.lt)+'">'+s.lt+'</div></div>'+
     '</div></div>'+
     '<div class="sec"><h3>Signal ki wajah</h3><ul class="reasons">'+
+      (!s.bulls.length&&!s.bears.length?"<li>No directional checks triggered</li>":"")+
       s.bulls.map(b=>'<li class="b">'+esc(b)+'</li>').join("")+
       s.bears.map(b=>'<li class="s">'+esc(b)+'</li>').join("")+
     '</ul></div>'+

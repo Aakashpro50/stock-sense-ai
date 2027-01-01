@@ -1,25 +1,18 @@
-# Stock Sense AI - NSE Stock Scanner
+# Stock Sense AI · Historical NSE scanner
 
-Free, fully client-side NSE stock analyzer.
+[Open scanner](https://aakashpro50.github.io/stock-sense-ai/) · [Sample CSV](example.csv)
 
-Live site: https://aakashpro50.github.io/stock-sense-ai/
+Analyze daily price histories on your device. Choose one or several CSV files, paste a table, or enter the closing prices of a single stock in chronological order. Filter the results, inspect a chart and export the filtered list. No live quotes, broker access, machine learning or orders. Sample data is synthetic.
 
-## What it does
-- Upload or paste a historical CSV (symbol,date,open,high,low,close,volume) and every stock in the file gets scanned, or paste one stock's closing prices.
-- Real technicals per stock: RSI(14), MACD(12,26,9), SMA 20/50/200, EMA20, 52-week range position, volume vs 20-day average.
-- Transparent rule-based BUY / HOLD / SELL signals (9 checks, exact reasons shown per stock) plus short-term (2-6 week) and long-term (6-12 month) rule-based outlook.
-- 6-month style chart with 20/50-day averages.
+## Import rules
 
-## Privacy
-100% client-side. No market data is fetched, stored, uploaded or shared by this app - analysis runs entirely in the browser. No API keys, no backend, no tracking.
+- Provide at least 20 distinct observations per symbol. One daily bhavcopy cannot establish a trend. Combine files with consistent headers, or use a multi-day export. Maximum file batch size is 25 MB.
+- For historical exports without a symbol column, enter one symbol. Use this only for a single stock. Supported data includes Symbol / Date / Close, NSE-style DATE1 / CLOSE_PRICE, and UDiFF TckrSymb / TradDt / ClsPric. If a series column is present only EQ rows are accepted.
+- ISO dates, day-first numeric dates and English month abbreviations work. Quote values containing commas. Comma, semicolon and tab delimiters work. Without headers use symbol,date,open,high,low,close[,volume]. One record per line. Exact close fields take priority over last price. Previous close is never substituted. Missing OHLC fields use close.
+- First valid observation per symbol and date wins. Skipped counts include duplicate, invalid and non-EQ rows. Check corporate actions and gaps at the source. There is no split adjustment or exchange calendar. Cards show their own last date.
 
-## Disclaimer
-Educational/informational tool only. Rule-based technical signals are not investment advice. Markets carry risk - do your own research or consult a SEBI-registered advisor.
+## Calculation conventions
 
-## Try it locally
+Wilder RSI(14) uses 50 when both smoothed gains and losses are zero. EMAs start at the first full simple average. MACD(12,26,9) begins with 34 observations, and five-session comparison needs 39. Range uses up to 252 observations. Missing volume prevents a ratio. The denominator is the prior 20 sessions excluding today. Scores count each positive or negative check once. Equal and unavailable comparisons do not vote. Thresholds are educational heuristics, not validated forecasts or investment advice.
 
-Open `index.html` in a browser and choose **Sample demo data**, or paste the synthetic [example CSV](example.csv). A symbol needs at least 20 valid daily observations. Longer windows require more history.
-
-Use plain comma- or tab-separated fields, day-first dates like `21-01-2026` or ISO dates like `2026-01-21`, and numbers without thousands separators. Rows with invalid dates or non-positive closes are skipped. The first valid row for each symbol and date wins. Quoted fields with embedded delimiters are unsupported. Missing OHLC fields default to close and missing volume to zero.
-
-Run `node --test tests/csv.test.mjs` with Node.js 24 to verify the import rules.
+Run `node --test tests/*.mjs` with Node 24. The tests include 200 deterministic histories and synthetic import fixtures. Open index.html directly to try the scanner.
